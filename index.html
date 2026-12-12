@@ -3,41 +3,54 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>家庭财务年度分析系统</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭财务分析系统 V2.0</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f6fa;color:#243044;font-family:Arial,"Microsoft YaHei",sans-serif}
-header{background:#182b49;color:white;padding:28px 6%}
+body{margin:0;background:#f3f5f9;color:#243247;font-family:Arial,"Microsoft YaHei",sans-serif}
+header{background:#182b49;color:white;padding:28px 5%}
 header h1{margin:0 0 8px;font-size:25px}
-header p{margin:0;color:#c4d1e4}
-main{max-width:1100px;margin:25px auto;padding:0 16px}
-.card{background:white;border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px #14243a0c}
-h2{font-size:18px;margin:0 0 16px}
+header p{margin:0;color:#c5d2e4;font-size:13px}
+main{max-width:1150px;margin:24px auto;padding:0 15px}
+.card{background:white;padding:20px;border-radius:13px;margin-bottom:18px;box-shadow:0 3px 12px #172b4910}
+h2{font-size:17px;margin:0 0 16px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.stat{background:#f4f7fb;padding:17px;border-radius:10px}
-.stat span{color:#718096;font-size:13px}
-.stat strong{display:block;font-size:23px;margin-top:9px}
-.green{color:#15966b}.red{color:#db5353}
-input,select,button{padding:10px;border:1px solid #dce2eb;border-radius:7px;font-size:14px}
+.stat{padding:17px;background:#f5f7fb;border-radius:10px}
+.stat span{font-size:13px;color:#78869a}
+.stat strong{display:block;font-size:22px;margin-top:9px;word-break:break-all}
+.green{color:#16865e}.red{color:#d45b5b}.blue{color:#315f9c}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.chartbox{height:280px;position:relative}
+.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+input,select,button{padding:10px;border:1px solid #dce3ed;border-radius:7px;font-size:13px;max-width:100%}
 button{background:#244b78;color:white;border:0;cursor:pointer}
 button:hover{background:#18385e}
-.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:12px 9px;text-align:left;border-bottom:1px solid #edf0f4}
-th{color:#718096;background:#f7f9fc}
-.table-wrap{overflow-x:auto}
-.note{font-size:13px;color:#7a8798;line-height:1.8}
-#message{margin-top:12px;color:#16835e;font-size:14px}
-@media(max-width:650px){.stats{grid-template-columns:repeat(2,1fr)}.stat strong{font-size:19px}header{padding:22px 18px}}
+button.secondary{background:#64748b}
+button.danger{background:#a94c4c}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:650px}
+th,td{padding:11px 9px;text-align:left;border-bottom:1px solid #edf0f4}
+th{background:#f7f9fc;color:#65748a}
+.tablewrap{overflow-x:auto}
+.note{font-size:12px;color:#8793a4;line-height:1.8}
+#message{font-size:13px;color:#16865e;margin-top:12px;line-height:1.6}
+.pill{padding:4px 8px;border-radius:12px;background:#edf3fb;font-size:11px}
+@media(max-width:700px){
+.stats{grid-template-columns:repeat(2,1fr)}
+.grid2{grid-template-columns:1fr}
+.stat strong{font-size:18px}
+header{padding:23px 18px}
+}
 </style>
 </head>
 <body>
 <header>
-<h1>家庭财务年度分析系统</h1>
-<p>Family Finance Dashboard · 2026</p>
+<h1>家庭财务分析系统</h1>
+<p>FAMILY FINANCE DASHBOARD · 2026</p>
 </header>
 <main>
+
 <section class="card">
 <h2>① 导入家庭账单</h2>
 <div class="actions">
@@ -46,216 +59,376 @@ th{color:#718096;background:#f7f9fc}
 <option>微信支付</option>
 <option>银行卡</option>
 </select>
-<input type="file" id="files" accept=".csv,.txt" multiple>
-<button onclick="importFiles()">导入账单</button>
+<input id="file" type="file" accept=".csv,.xlsx,.xls">
+<button onclick="importFile()">导入账单</button>
+<button class="secondary" onclick="downloadTemplate()">下载账单模板</button>
 </div>
-<div id="message">请选择 CSV 格式的账单文件，可以一次导入多个文件。</div>
-<p class="note">第一版暂时支持 CSV 文件。Excel 文件请先另存为 CSV。不同平台账单字段可能不同，识别失败的格式我们后续逐步适配。</p>
+<div id="message">支持 CSV、XLSX、XLS 文件。账单在浏览器本地处理。</div>
+<p class="note">不同平台导出格式可能不同。请优先使用官方账单导出文件。导入后检查收支、分类和重复记录，不要直接把未经核对的统计当作最终结果。</p>
 </section>
 
 <section class="card">
 <h2>② 2026 年家庭财务总览</h2>
 <div class="stats">
-<div class="stat"><span>年度总收入</span><strong class="green" id="income">¥0.00</strong></div>
-<div class="stat"><span>年度总支出</span><strong class="red" id="expense">¥0.00</strong></div>
-<div class="stat"><span>年度结余</span><strong id="balance">¥0.00</strong></div>
-<div class="stat"><span>月均支出</span><strong id="average">¥0.00</strong></div>
+<div class="stat"><span>总收入</span><strong class="green" id="income">¥0.00</strong></div>
+<div class="stat"><span>实际消费</span><strong class="red" id="expense">¥0.00</strong></div>
+<div class="stat"><span>收支结余</span><strong id="balance">¥0.00</strong></div>
+<div class="stat"><span>月均消费</span><strong class="blue" id="average">¥0.00</strong></div>
+</div>
+<p class="note">总收入、实际消费和结余只统计已确认的收支；内部转账、储蓄和投资单独记录，不重复算作消费。</p>
+</section>
+
+<section class="card">
+<h2>③ 消费结构分析</h2>
+<div class="grid2">
+<div class="chartbox"><canvas id="pie"></canvas></div>
+<div class="chartbox"><canvas id="trend"></canvas></div>
 </div>
 </section>
 
 <section class="card">
-<h2>③ 每月收支汇总</h2>
-<div class="table-wrap">
+<h2>④ 每月收支汇总</h2>
+<div class="tablewrap">
 <table>
-<thead><tr><th>月份</th><th>收入</th><th>支出</th><th>结余</th></tr></thead>
+<thead><tr><th>月份</th><th>收入</th><th>消费</th><th>储蓄投资</th><th>结余</th></tr></thead>
 <tbody id="monthly"></tbody>
 </table>
 </div>
 </section>
 
 <section class="card">
-<h2>④ 年度消费分类</h2>
-<div class="table-wrap">
+<h2>⑤ 消费分类汇总</h2>
+<div class="tablewrap">
 <table>
-<thead><tr><th>消费类别</th><th>支出金额</th><th>占年度支出比例</th></tr></thead>
+<thead><tr><th>类别</th><th>金额</th><th>占消费比例</th></tr></thead>
 <tbody id="categories"></tbody>
 </table>
 </div>
 </section>
 
 <section class="card">
-<h2>⑤ 已导入交易记录</h2>
+<h2>⑥ 交易记录管理</h2>
 <div class="actions">
-<button onclick="exportSummary()">导出年度汇总表</button>
+<select id="filter" onchange="render()">
+<option value="全部">全部交易</option>
+<option value="收入">收入</option>
+<option value="支出">支出</option>
+<option value="内部转账">内部转账</option>
+<option value="储蓄投资">储蓄投资</option>
+</select>
 <button onclick="exportRecords()">导出交易明细</button>
-<button onclick="clearData()" style="background:#a94c4c">清空数据</button>
+<button onclick="exportReport()">导出年度汇总</button>
+<button class="danger" onclick="clearData()">清空全部数据</button>
 </div>
-<p class="note" id="count">当前记录：0 笔</p>
-<div class="table-wrap">
+<p class="note" id="count">当前记录：0笔</p>
+<div class="tablewrap">
 <table>
-<thead><tr><th>日期</th><th>来源</th><th>交易说明</th><th>类别</th><th>收支</th><th>金额</th></tr></thead>
+<thead><tr><th>日期</th><th>来源</th><th>说明</th><th>类型</th><th>分类</th><th>金额</th><th>操作</th></tr></thead>
 <tbody id="records"></tbody>
 </table>
 </div>
 </section>
-<p class="note">隐私提示：本工具不会将账单发送到服务器。当前版本的数据仅保存在本次网页运行期间，刷新网页后需要重新导入。请不要把真实账单提交到 GitHub 仓库。</p>
+
+<section class="card">
+<h2>⑦ 财务分类说明</h2>
+<p class="note">
+家庭消费：日常吃饭、购物、住房、交通等实际花费。<br>
+个人消费：家庭成员个人使用的消费。<br>
+内部转账：夫妻之间、本人不同账户之间的资金转移，不计入家庭收入和消费。<br>
+储蓄投资：定期存款、基金、证券等资金配置，不计入日常消费。<br>
+收入：工资、经营收入、奖金等实际流入。<br>
+退款：应冲减原消费，暂未自动抵扣，请人工核对。
+</p>
+</section>
+
+<p class="note">隐私提醒：交易数据保存在当前浏览器的本地存储中。不要清理浏览器数据或更换设备而不先导出备份。Excel 读取及图表功能依赖外部组件加载；账单本身不会上传到 GitHub。</p>
 </main>
 
 <script>
+const KEY="family_finance_v2";
 let data=[];
+let pieChart=null,trendChart=null;
 
-function csvParse(text){
- text=text.replace(/^\uFEFF/,"");
- let first=text.split(/\r?\n/)[0]||"";
- let sep=(first.split("\t").length>first.split(",").length)? "\t":",";
- let rows=[],row=[],cell="",quoted=false;
- for(let i=0;i<text.length;i++){
-  let c=text[i];
-  if(c==='"'){
-   if(quoted&&text[i+1]==='"'){cell+='"';i++}
-   else quoted=!quoted;
-  }else if(c===sep&&!quoted){row.push(cell);cell=""}
-  else if((c==="\n"||c==="\r")&&!quoted){
-   if(c==="\r"&&text[i+1]==="\n")i++;
-   row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
-   row=[];cell="";
-  }else cell+=c;
+try{
+ data=JSON.parse(localStorage.getItem(KEY)||"[]");
+ if(!Array.isArray(data))data=[];
+}catch(e){data=[]}
+
+const $=id=>document.getElementById(id);
+const money=n=>"¥"+Number(n||0).toFixed(2);
+const sum=(arr)=>arr.reduce((a,x)=>a+x.amount,0);
+
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+  $("message").textContent="数据已自动保存在当前浏览器。";
+ }catch(e){
+  $("message").textContent="本地存储空间不足，请先导出备份。";
  }
- row.push(cell);if(row.some(x=>x.trim()))rows.push(row);
- return rows;
 }
 
-function findCol(headers,words){
- return headers.findIndex(h=>words.some(w=>h.replace(/\s/g,"").toLowerCase().includes(w)));
-}
-function classify(desc){
- let s=desc.toLowerCase();
+function detectCategory(desc){
+ const s=String(desc||"").toLowerCase();
  const rules=[
-  ["餐饮食品",["餐","饭","外卖","奶茶","咖啡","超市","水果","食品","零食"]],
-  ["交通出行",["地铁","公交","打车","滴滴","火车","高铁","加油","停车","交通"]],
-  ["住房物业",["房租","物业","水费","电费","燃气","供暖"]],
-  ["购物消费",["淘宝","京东","拼多多","购物","衣服","服装","商城"]],
-  ["医疗健康",["医院","药店","医疗","挂号","体检"]],
-  ["娱乐休闲",["电影","游戏","旅游","酒店","景区","娱乐"]],
-  ["教育学习",["课程","书籍","培训","教育","学习"]]
+ ["餐饮食品",["餐","饭","外卖","奶茶","咖啡","超市","水果","食品","零食","美团"]],
+ ["住房物业",["房租","物业","水费","电费","燃气","供暖","维修"]],
+ ["交通出行",["地铁","公交","打车","滴滴","火车","高铁","加油","停车","交通","机票"]],
+ ["购物消费",["淘宝","京东","拼多多","购物","衣服","服装","商城","天猫"]],
+ ["医疗健康",["医院","药店","医疗","挂号","体检","诊所"]],
+ ["娱乐休闲",["电影","游戏","旅游","酒店","景区","娱乐","演出"]],
+ ["教育学习",["课程","书籍","培训","教育","学习","学费"]],
+ ["通讯网络",["话费","手机费","宽带","通信","流量"]],
+ ["家庭日用",["日用品","清洁","洗护","家居","生活用品"]]
  ];
- for(const [name,keys] of rules)
-  if(keys.some(k=>s.includes(k)))return name;
+ for(const [name,words] of rules){
+  if(words.some(w=>s.includes(w)))return name;
+ }
  return "其他";
 }
-function parseDate(s){
- s=String(s||"").trim();
+
+function detectType(desc,rawType,amount){
+ const s=(String(desc||"")+" "+String(rawType||"")).toLowerCase();
+ if(/退款|退货退款|已退款/.test(s))return "退款";
+ if(/转账|转入|转出|红包|零钱提现|银行卡转入|银行卡转出|账户互转/.test(s))return "内部转账";
+ if(/基金|理财|证券|股票|定期存款|存款|买入|申购|投资/.test(s))return "储蓄投资";
+ if(/收入|工资|奖金|收款|到账|报销|收息/.test(s))return "收入";
+ if(/支出|消费|付款|支付|扣款/.test(s))return "支出";
+ return amount<0?"支出":"收入";
+}
+
+function parseDate(v){
+ if(v instanceof Date&&!isNaN(v)){
+  return {y:v.getFullYear(),m:v.getMonth()+1,d:v.getDate()};
+ }
+ if(typeof v==="number"&&v>20000&&v<80000){
+  const dt=XLSX.SSF.parse_date_code(v);
+  return dt?{y:dt.y,m:dt.m,d:dt.d}:null;
+ }
+ const s=String(v||"").trim();
  let m=s.match(/(20\d{2})[年./-](\d{1,2})[月./-](\d{1,2})/);
- if(!m)return null;
- return {year:+m[1],month:+m[2],day:+m[3]};
+ if(m)return {y:+m[1],m:+m[2],d:+m[3]};
+ return null;
 }
-function isExpense(type,amount){
- if(/支出|消费|付款|借方|付出/.test(type))return true;
- if(/收入|退款|转入|贷方|收款/.test(type))return false;
- return amount<0;
+
+function cleanAmount(v){
+ if(typeof v==="number")return v;
+ return Number(String(v||"").replace(/[¥￥,\s]/g,""))||0;
 }
-async function importFiles(){
- const files=document.getElementById("files").files;
- const source=document.getElementById("source").value;
- if(!files.length){message("请先选择账单文件。",true);return}
- let added=0,skipped=0;
- for(const file of files){
-  try{
-   let buffer=await file.arrayBuffer();
-   let text;
-   try{text=new TextDecoder("utf-8",{fatal:true}).decode(buffer)}
-   catch(e){text=new TextDecoder("gb18030").decode(buffer)}
-   const rows=csvParse(text);
-   if(rows.length<2){skipped++;continue}
-   const headers=rows[0].map(x=>x.trim().replace(/^\uFEFF/,""));
-   const dateCol=findCol(headers,["交易时间","交易日期","日期","时间"]);
-   const amountCol=findCol(headers,["金额(元)","金额","交易金额"]);
-   const typeCol=findCol(headers,["收支","收/支","交易类型","借贷标志"]);
-   const descCol=findCol(headers,["商品名称","商品说明","交易对方","交易说明","摘要","备注","用途","商户名称"]);
-   const incomeCol=findCol(headers,["收入金额"]);
-   const expenseCol=findCol(headers,["支出金额"]);
-   if(dateCol<0||(amountCol<0&&incomeCol<0&&expenseCol<0)){
-    skipped++;continue;
-   }
-   for(const row of rows.slice(1)){
-    const date=parseDate(row[dateCol]);
-    if(!date||date.year!==2026)continue;
-    const desc=descCol>=0?row[descCol]||"未填写说明":"未填写说明";
-    let amount=0,flow="";
-    if(incomeCol>=0||expenseCol>=0){
-     const inc=incomeCol>=0?Number((row[incomeCol]||"").replace(/[¥￥,]/g,""))||0:0;
-     const exp=expenseCol>=0?Number((row[expenseCol]||"").replace(/[¥￥,]/g,""))||0:0;
-     if(inc>0){amount=inc;flow="收入"}
-     else if(exp>0){amount=exp;flow="支出"}
-     else continue;
-    }else{
-     amount=Number((row[amountCol]||"").replace(/[¥￥,]/g,""));
-     if(!Number.isFinite(amount)||amount===0)continue;
-     const type=typeCol>=0?row[typeCol]||"":"";
-     flow=isExpense(type,amount)?"支出":"收入";
-     amount=Math.abs(amount);
-    }
-    data.push({year:date.year,month:date.month,date:`${date.year}-${String(date.month).padStart(2,"0")}-${String(date.day).padStart(2,"0")}`,source,desc,category:flow==="支出"?classify(desc):"收入",flow,amount});
-    added++;
-   }
-  }catch(e){skipped++}
- }
- render();
- message(`导入完成：新增 ${added} 笔 2026 年记录，未识别文件 ${skipped} 个。`);
+
+function findIndex(headers,keywords){
+ return headers.findIndex(h=>keywords.some(k=>String(h).replace(/\s/g,"").toLowerCase().includes(k)));
 }
-function message(s){document.getElementById("message").textContent=s}
-function money(n){return "¥"+n.toFixed(2)}
-function render(){
- const income=data.filter(x=>x.flow==="收入").reduce((a,b)=>a+b.amount,0);
- const expense=data.filter(x=>x.flow==="支出").reduce((a,b)=>a+b.amount,0);
- document.getElementById("income").textContent=money(income);
- document.getElementById("expense").textContent=money(expense);
- document.getElementById("balance").textContent=money(income-expense);
- document.getElementById("average").textContent=money(expense/12);
- let monthly="",cats={};
- for(let m=1;m<=12;m++){
-  let inc=0,exp=0;
-  data.filter(x=>x.month===m).forEach(x=>{
-   if(x.flow==="收入")inc+=x.amount;else exp+=x.amount;
+
+function parseRows(rows,source){
+ let headerIndex=rows.findIndex(r=>
+  r.some(c=>/交易时间|交易日期|日期|记账日期/.test(String(c))) &&
+  r.some(c=>/金额|收入金额|支出金额|借方|贷方/.test(String(c)))
+ );
+ if(headerIndex<0)headerIndex=0;
+ const headers=rows[headerIndex].map(x=>String(x||"").trim());
+ const dateCol=findIndex(headers,["交易时间","交易日期","记账日期","日期","时间"]);
+ const amountCol=findIndex(headers,["金额(元)","交易金额","发生额","金额"]);
+ const incomeCol=findIndex(headers,["收入金额","贷方金额"]);
+ const expenseCol=findIndex(headers,["支出金额","借方金额"]);
+ const typeCol=findIndex(headers,["收支","收/支","交易类型","借贷标志"]);
+ const descCol=findIndex(headers,["商品名称","商品说明","交易对方","交易说明","摘要","备注","用途","商户名称","交易描述"]);
+ const result=[];
+ if(dateCol<0)return result;
+ for(const row of rows.slice(headerIndex+1)){
+  const dt=parseDate(row[dateCol]);
+  if(!dt||dt.y!==2026)continue;
+  let amount=0,flow="";
+  if(incomeCol>=0||expenseCol>=0){
+   const inc=incomeCol>=0?cleanAmount(row[incomeCol]):0;
+   const exp=expenseCol>=0?cleanAmount(row[expenseCol]):0;
+   if(inc>0){amount=inc;flow="收入"}
+   else if(exp>0){amount=exp;flow="支出"}
+   else continue;
+  }else{
+   if(amountCol<0)continue;
+   amount=cleanAmount(row[amountCol]);
+   if(!amount)continue;
+   flow=amount<0?"支出":"收入";
+   amount=Math.abs(amount);
+  }
+  const desc=descCol>=0?String(row[descCol]||"未填写说明"):"未填写说明";
+  const rawType=typeCol>=0?row[typeCol]:"";
+  let type=detectType(desc,rawType,flow==="支出"?-amount:amount);
+  if(type==="退款")flow="退款";
+  else if(type==="收入"||type==="支出")flow=type;
+  else flow=type;
+  result.push({
+   id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),
+   date:`${dt.y}-${String(dt.m).padStart(2,"0")}-${String(dt.d).padStart(2,"0")}`,
+   month:dt.m,source,desc,type:flow,
+   category:flow==="支出"?"家庭消费":flow==="收入"?"收入":flow,
+   amount
   });
-  monthly+=`<tr><td>${m}月</td><td>${money(inc)}</td><td>${money(exp)}</td><td>${money(inc-exp)}</td></tr>`;
  }
- document.getElementById("monthly").innerHTML=monthly;
- data.filter(x=>x.flow==="支出").forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
- document.getElementById("categories").innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${k}</td><td>${money(v)}</td><td>${expense?(v/expense*100).toFixed(1):"0.0"}%</td></tr>`).join("")||"<tr><td colspan='3'>暂无数据</td></tr>";
- document.getElementById("records").innerHTML=data.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${x.source}</td><td>${escapeHtml(x.desc)}</td><td>${x.category}</td><td>${x.flow}</td><td>${money(x.amount)}</td></tr>`).join("");
- document.getElementById("count").textContent=`当前记录：${data.length} 笔`;
+ return result;
 }
-function escapeHtml(s){
- return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function importFile(){
+ const file=$("file").files[0];
+ if(!file){$("message").textContent="请先选择账单文件。";return}
+ if(typeof XLSX==="undefined"){
+  $("message").textContent="Excel组件尚未加载，请检查网络后刷新网页。";
+  return;
+ }
+ try{
+  let rows;
+  if(/\.(xlsx|xls)$/i.test(file.name)){
+   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+   rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+  }else{
+   let buf=await file.arrayBuffer();
+   let txt;
+   try{txt=new TextDecoder("utf-8",{fatal:true}).decode(buf)}
+   catch(e){txt=new TextDecoder("gb18030").decode(buf)}
+   const wb=XLSX.read(txt,{type:"string"});
+   rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+  }
+  const result=parseRows(rows,$("source").value);
+  if(!result.length){
+   $("message").textContent="没有识别到2026年交易记录。可能是账单表头格式不同，后续需要针对该平台适配。";
+   return;
+  }
+  const existing=new Set(data.map(x=>x.date+"|"+x.source+"|"+x.desc+"|"+x.type+"|"+x.amount));
+  let added=0;
+  result.forEach(x=>{
+   const k=x.date+"|"+x.source+"|"+x.desc+"|"+x.type+"|"+x.amount;
+   if(!existing.has(k)){data.push(x);existing.add(k);added++}
+  });
+  save();render();
+  $("message").textContent=`识别到 ${result.length} 笔记录，新增 ${added} 笔，跳过 ${result.length-added} 笔疑似重复记录。请核对分类。`;
+ }catch(e){
+  $("message").textContent="读取失败："+e.message+"。请检查文件格式。";
+ }
+}
+
+function editType(id){
+ const x=data.find(a=>a.id===id);
+ if(!x)return;
+ const options=["收入","支出","内部转账","储蓄投资","退款"];
+ const choice=prompt("输入新的交易类型：\n"+options.join("、"),x.type);
+ if(!choice||!options.includes(choice))return;
+ x.type=choice;
+ x.category=choice==="支出"?"家庭消费":choice;
+ save();render();
+}
+
+function editCategory(id){
+ const x=data.find(a=>a.id===id);
+ if(!x)return;
+ const choices=["家庭消费","个人消费","餐饮食品","住房物业","交通出行","购物消费","医疗健康","娱乐休闲","教育学习","医疗健康","通讯网络","家庭日用","其他"];
+ const choice=prompt("请输入消费分类：\n"+choices.join("、"),x.category);
+ if(!choice)return;
+ x.category=choice;
+ save();render();
+}
+
+function deleteRecord(id){
+ if(!confirm("确定删除这笔交易吗？"))return;
+ data=data.filter(x=>x.id!==id);
+ save();render();
+}
+
+function render(){
+ const income=sum(data.filter(x=>x.type==="收入"));
+ const expense=sum(data.filter(x=>x.type==="支出"));
+ const invest=sum(data.filter(x=>x.type==="储蓄投资"));
+ $("income").textContent=money(income);
+ $("expense").textContent=money(expense);
+ $("balance").textContent=money(income-expense);
+ $("average").textContent=money(expense/12);
+
+ let monthly="";
+ const months=[];
+ for(let m=1;m<=12;m++){
+  const inc=sum(data.filter(x=>x.month===m&&x.type==="收入"));
+  const exp=sum(data.filter(x=>x.month===m&&x.type==="支出"));
+  const inv=sum(data.filter(x=>x.month===m&&x.type==="储蓄投资"));
+  monthly+=`<tr><td>${m}月</td><td>${money(inc)}</td><td>${money(exp)}</td><td>${money(inv)}</td><td>${money(inc-exp)}</td></tr>`;
+  months.push({inc,exp,inv});
+ }
+ $("monthly").innerHTML=monthly;
+
+ const cats={};
+ data.filter(x=>x.type==="支出").forEach(x=>{
+  cats[x.category]=(cats[x.category]||0)+x.amount;
+ });
+ $("categories").innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+  `<tr><td>${esc(k)}</td><td>${money(v)}</td><td>${expense?(v/expense*100).toFixed(1):0}%</td></tr>`
+ ).join("")||"<tr><td colspan='3'>暂无消费数据</td></tr>";
+
+ if(typeof Chart!=="undefined"){
+  if(pieChart)pieChart.destroy();
+  if(trendChart)trendChart.destroy();
+  pieChart=new Chart($("pie"),{
+   type:"doughnut",
+   data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats)}]},
+   options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"年度消费结构"},legend:{position:"bottom"}}}
+  });
+  trendChart=new Chart($("trend"),{
+   type:"bar",
+   data:{labels:months.map((_,i)=>(i+1)+"月"),datasets:[
+    {label:"收入",data:months.map(x=>x.inc)},
+    {label:"消费",data:months.map(x=>x.exp)}
+   ]},
+   options:{responsive:true,maintainAspectRatio:false,plugins:{title:{display:true,text:"每月收入与消费"}}}
+  });
+ }
+
+ const filter=$("filter").value;
+ const shown=data.filter(x=>filter==="全部"||x.type===filter);
+ $("records").innerHTML=shown.slice().reverse().map(x=>
+ `<tr><td>${esc(x.date)}</td><td>${esc(x.source)}</td><td>${esc(x.desc)}</td><td><span class="pill">${esc(x.type)}</span></td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td><button class="secondary" onclick="editType('${x.id}')">改类型</button> <button class="secondary" onclick="editCategory('${x.id}')">改分类</button> <button class="danger" onclick="deleteRecord('${x.id}')">删除</button></td></tr>`
+ ).join("");
+ $("count").textContent=`当前记录：${data.length}笔；当前显示：${shown.length}笔；储蓄投资：${money(invest)}；内部转账：${money(sum(data.filter(x=>x.type==="内部转账")))}`;
+}
+
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function downloadCSV(name,rows){
- const content="\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const txt="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const a=document.createElement("a");
- const url=URL.createObjectURL(new Blob([content],{type:"text/csv;charset=utf-8"}));
- a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
-}
-function exportSummary(){
- const rows=[["家庭财务年度汇总","2026"],["类别","金额"]];
- const inc=data.filter(x=>x.flow==="收入").reduce((a,b)=>a+b.amount,0);
- const exp=data.filter(x=>x.flow==="支出").reduce((a,b)=>a+b.amount,0);
- rows.push(["年度收入",inc],["年度支出",exp],["年度结余",inc-exp],[],["月份","收入","支出","结余"]);
- for(let m=1;m<=12;m++){
-  const incm=data.filter(x=>x.month===m&&x.flow==="收入").reduce((a,b)=>a+b.amount,0);
-  const expm=data.filter(x=>x.month===m&&x.flow==="支出").reduce((a,b)=>a+b.amount,0);
-  rows.push([m+"月",incm,expm,incm-expm]);
- }
- rows.push([],["消费类别","支出金额"]);
- const cats={};
- data.filter(x=>x.flow==="支出").forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
- Object.entries(cats).forEach(x=>rows.push(x));
- downloadCSV("2026家庭年度财务汇总.csv",rows);
+ const u=URL.createObjectURL(new Blob([txt],{type:"text/csv;charset=utf-8"}));
+ a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);
 }
 function exportRecords(){
- downloadCSV("2026家庭交易明细.csv",[["日期","来源","交易说明","类别","收支","金额"],...data.map(x=>[x.date,x.source,x.desc,x.category,x.flow,x.amount])]);
+ downloadCSV("2026家庭交易明细.csv",[["日期","来源","说明","类型","分类","金额"],...data.map(x=>[x.date,x.source,x.desc,x.type,x.category,x.amount])]);
+}
+function exportReport(){
+ const rows=[["家庭年度财务汇总","2026"],["项目","金额"],
+ ["年度收入",sum(data.filter(x=>x.type==="收入"))],
+ ["实际消费",sum(data.filter(x=>x.type==="支出"))],
+ ["储蓄投资",sum(data.filter(x=>x.type==="储蓄投资"))],
+ ["内部转账",sum(data.filter(x=>x.type==="内部转账"))],
+ ["收支结余",sum(data.filter(x=>x.type==="收入"))-sum(data.filter(x=>x.type==="支出"))],
+ [],["月份","收入","消费","储蓄投资","结余"]];
+ for(let m=1;m<=12;m++){
+  const inc=sum(data.filter(x=>x.month===m&&x.type==="收入"));
+  const exp=sum(data.filter(x=>x.month===m&&x.type==="支出"));
+  const inv=sum(data.filter(x=>x.month===m&&x.type==="储蓄投资"));
+  rows.push([m+"月",inc,exp,inv,inc-exp]);
+ }
+ rows.push([],["消费类别","金额"]);
+ const cats={};
+ data.filter(x=>x.type==="支出").forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
+ Object.entries(cats).forEach(x=>rows.push(x));
+ downloadCSV("2026家庭财务年度报告.csv",rows);
+}
+function downloadTemplate(){
+ downloadCSV("家庭账单导入模板.csv",[
+ ["交易时间","交易对方","商品说明","收支","金额"],
+ ["2026-01-01","示例商户","早餐","支出",20],
+ ["2026-01-02","公司","工资","收入",5000]
+ ]);
 }
 function clearData(){
- if(confirm("确定清空当前导入的全部数据吗？")){data=[];render();message("数据已清空。")}
+ if(!confirm("确定清空所有交易记录吗？请先导出备份。"))return;
+ data=[];save();render();
 }
 render();
 </script>
